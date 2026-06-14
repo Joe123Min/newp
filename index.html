@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>多轮对话中的话题切换与状态流转</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <main>
+      <section class="intro">
+        <div class="intro__content">
+          <p class="eyebrow">AI 应用架构 · Conversation State</p>
+          <h1>多轮对话中，系统如何判断用户切换了话题</h1>
+          <p class="lead">
+            一个成熟的对话系统不会只把消息逐条丢给模型。它会持续维护当前任务、历史意图、槽位信息和用户目标，
+            并在每次用户输入后判断：这是继续上一个对话、临时插入一个新问题，还是明确开启了新的任务。
+          </p>
+        </div>
+        <div class="signal-board" aria-label="对话判断信号面板">
+          <div class="signal-board__header">
+            <span></span>
+            <span></span>
+            <span></span>
+          </div>
+          <div class="signal-card active">
+            <strong>当前任务</strong>
+            <span>报销单填写</span>
+          </div>
+          <div class="signal-card">
+            <strong>新输入</strong>
+            <span>顺便问下预算审批怎么走？</span>
+          </div>
+          <div class="signal-card muted">
+            <strong>判定</strong>
+            <span>插入式新话题，挂起原任务</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="section two-column">
+        <div>
+          <p class="section-label">一、先把“对话”建模成任务状态</p>
+          <h2>系统真正维护的是一个会话栈，而不是一串聊天记录</h2>
+          <p>
+            多轮对话的核心不是保存越多上下文越好，而是把对话拆成可管理的任务单元。每个任务都有自己的意图、
+            必填槽位、已确认事实、待完成动作、风险状态和退出条件。
+          </p>
+          <p>
+            当用户说“刚才那个继续”或“先别管这个”，系统才能知道应该恢复哪个任务、冻结哪个任务，以及哪些上下文
+            仍然有效。
+          </p>
+        </div>
+        <div class="state-panel">
+          <div class="state-node current">
+            <span>Active</span>
+            <strong>正在处理</strong>
+            <small>收集槽位 / 调用工具 / 等待确认</small>
+          </div>
+          <div class="state-node">
+            <span>Suspended</span>
+            <strong>已挂起</strong>
+            <small>被新话题打断，但仍可恢复</small>
+          </div>
+          <div class="state-node">
+            <span>Closed</span>
+            <strong>已结束</strong>
+            <small>完成、取消、超时或不可继续</small>
+          </div>
+        </div>
+      </section>
+
+      <section class="section">
+        <p class="section-label">二、判断话题切换的五类信号</p>
+        <h2>不要只靠关键词，应该综合语义、任务和交互行为</h2>
+        <div class="cards">
+          <article class="card">
+            <span class="card__index">01</span>
+            <h3>意图相似度</h3>
+            <p>比较新输入与当前任务意图的语义距离。距离过大时，说明用户可能开启了新目标。</p>
+          </article>
+          <article class="card">
+            <span class="card__index">02</span>
+            <h3>槽位连续性</h3>
+            <p>如果新输入能补全当前任务缺失字段，通常是继续；如果字段体系完全不同，可能是切换。</p>
+          </article>
+          <article class="card">
+            <span class="card__index">03</span>
+            <h3>显式转场词</h3>
+            <p>例如“换个问题”“先说另一个”“回到刚才”。这类文本信号权重高，但仍需结合上下文验证。</p>
+          </article>
+          <article class="card">
+            <span class="card__index">04</span>
+            <h3>操作依赖</h3>
+            <p>如果系统正在等待确认、付款、提交等强动作，新输入需要先判断是否打断关键流程。</p>
+          </article>
+          <article class="card">
+            <span class="card__index">05</span>
+            <h3>时间与轮次</h3>
+            <p>长时间间隔、多轮无关输入、用户连续追问新主题，都会降低旧任务的活跃度。</p>
+          </article>
+        </div>
+      </section>
+
+      <section class="section">
+        <p class="section-label">三、推荐的判定流程</p>
+        <h2>每轮输入后执行一次轻量路由</h2>
+        <div class="flow">
+          <div class="flow-step">
+            <span>1</span>
+            <strong>解析用户输入</strong>
+            <p>抽取意图、实体、指代、情绪、显式转场词和是否包含动作请求。</p>
+          </div>
+          <div class="flow-arrow"></div>
+          <div class="flow-step">
+            <span>2</span>
+            <strong>匹配当前任务</strong>
+            <p>判断它能否补全当前任务，是否回答了系统上一轮的问题。</p>
+          </div>
+          <div class="flow-arrow"></div>
+          <div class="flow-step">
+            <span>3</span>
+            <strong>比较候选任务</strong>
+            <p>与历史挂起任务、新任务候选、全局帮助意图分别打分。</p>
+          </div>
+          <div class="flow-arrow"></div>
+          <div class="flow-step">
+            <span>4</span>
+            <strong>执行状态流转</strong>
+            <p>继续、挂起、恢复、结束或请求用户澄清。</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="section two-column reverse">
+        <div class="transition-map">
+          <div class="map-node map-node--active">Active</div>
+          <div class="map-node map-node--suspended">Suspended</div>
+          <div class="map-node map-node--resolved">Resolved</div>
+          <div class="map-node map-node--abandoned">Abandoned</div>
+          <div class="map-line line-a"></div>
+          <div class="map-line line-b"></div>
+          <div class="map-line line-c"></div>
+          <div class="map-line line-d"></div>
+        </div>
+        <div>
+          <p class="section-label">四、上一个对话如何流转</p>
+          <h2>旧任务不一定结束，更多时候是被挂起</h2>
+          <ul class="rules">
+            <li><strong>继续：</strong>新输入与当前任务强相关，直接更新槽位、事实和下一步动作。</li>
+            <li><strong>挂起：</strong>用户提出临时新问题，旧任务保存现场，新任务入栈成为 Active。</li>
+            <li><strong>恢复：</strong>用户说“回到刚才”或新输入匹配挂起任务，系统恢复旧任务状态。</li>
+            <li><strong>关闭：</strong>任务完成、用户取消、超过有效期、依赖数据失效或动作不可继续。</li>
+            <li><strong>澄清：</strong>分数接近或可能误操作时，系统应该问一句确认，而不是擅自切换。</li>
+          </ul>
+        </div>
+      </section>
+
+      <section class="section implementation">
+        <p class="section-label">五、工程落地建议</p>
+        <h2>把“对话管理”做成可观测、可回放、可干预的模块</h2>
+        <div class="implementation-grid">
+          <div>
+            <h3>状态对象</h3>
+            <code>
+              session.tasks[]<br />
+              task.intent<br />
+              task.slots<br />
+              task.status<br />
+              task.last_turn_id
+            </code>
+          </div>
+          <div>
+            <h3>路由打分</h3>
+            <code>
+              continue_score<br />
+              switch_score<br />
+              resume_score<br />
+              clarify_threshold
+            </code>
+          </div>
+          <div>
+            <h3>保护机制</h3>
+            <code>
+              action_pending<br />
+              irreversible_step<br />
+              user_confirmation<br />
+              timeout_policy
+            </code>
+          </div>
+        </div>
+      </section>
+
+      <section class="section checklist">
+        <p class="section-label">实践检查清单</p>
+        <h2>一个可靠的多轮对话系统至少要回答这些问题</h2>
+        <div class="checklist__grid">
+          <p>是否知道当前最重要的用户目标是什么？</p>
+          <p>是否知道上一个任务还差哪些信息？</p>
+          <p>是否能区分补充信息、追问和新需求？</p>
+          <p>是否能在低置信度时主动澄清？</p>
+          <p>是否能恢复被打断的任务现场？</p>
+          <p>是否记录了每次状态流转的原因？</p>
+        </div>
+      </section>
+    </main>
+  </body>
+</html>
